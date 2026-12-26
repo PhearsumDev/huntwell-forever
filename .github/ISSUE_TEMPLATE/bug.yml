@@ -1,0 +1,26 @@
+name: Something's wrong
+description: Huntwell isn't doing what it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What went wrong?
+      description: What happened, what you expected, and whether you were in combat. A screenshot helps a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: diag
+    attributes:
+      label: What does /hunt diag say?
+      description: Type /hunt diag in the game and paste what it prints, or a screenshot of it.
+  - type: input
+    id: version
+    attributes:
+      label: Huntwell version
+      description: It's in the addon list on the character screen.
+  - type: textarea
+    id: others
+    attributes:
+      label: Other addons and errors
+      description: Any other Hunter, action bar or bag addons, and the text of any Lua error.

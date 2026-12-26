@@ -1,0 +1,9 @@
+<Bindings>
+	<Binding name="CLICK HuntwellPotionButton:LeftButton" header="HUNTWELL">
+		-- Clicks the hidden secure button that Healing.lua keeps pointed
+		-- at the best healing potion in your bags.
+	</Binding>
+	<Binding name="CLICK HuntwellPetButton:LeftButton">
+		-- Clicks the hidden secure button in PetKey.lua.
+	</Binding>
+</Bindings>

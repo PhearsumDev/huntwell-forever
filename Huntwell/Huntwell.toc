@@ -1,0 +1,27 @@
+## Interface: 16001
+## Title: |cff8fd62eHunt|r|cfff2f59awell|r
+## Notes: Your ammo, spells, pet, potions and missing debuffs, on and around one medallion. Type /hunt.
+## Author: Nick
+## Version: 0.13.2
+## SavedVariables: HuntwellDB
+## X-Category: Class
+## IconTexture: Interface\AddOns\Huntwell\Media\sigil.tga
+
+Settings.lua
+Core.lua
+Diagnostics.lua
+Media.lua
+Sigil.lua
+Bags.lua
+Stock.lua
+Pet.lua
+PetKey.lua
+Vendor.lua
+Reminders.lua
+Healing.lua
+Casts.lua
+RankCheck.lua
+Bars.lua
+Target.lua
+Picker.lua
+Config.lua
