@@ -564,11 +564,13 @@ end
 -- earlier build did, left nothing to grab.
 function HW:MoveTracker(on)
 	if not frame then return end
-	previewing = on and #entries > 0 or false
+	previewing = on and (#entries > 0 or (HW.db.trapTimers and HW:KnowsTraps())) or false
+	HW.trackerMoving = previewing
 	frame:EnableMouse(previewing)
 	frame.hint:SetShown(previewing)
 	frame.done:SetShown(previewing)
 	HW:UpdateTracker()
+	HW:UpdateTraps()
 	return previewing
 end
 

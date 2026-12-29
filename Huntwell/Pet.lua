@@ -56,13 +56,28 @@ local function suitability(itemLevel, petLevel)
 	local gap = petLevel - itemLevel
 	if gap <= 5 then return 3 end
 	if gap <= 10 then return 2 end
-	if gap <= 14 then return 1 end
+	if gap < 30 then return 1 end              -- worth little, but it is eaten
 	return 0
 end
 
+-- Around a loading screen, or as the pet appears, the client can say for a
+-- moment that it eats nothing at all. A food it has taken before is still
+-- food: remembered per kind of pet, for as long as you're logged in.
+local eats = {}                            -- family -> { [itemID] = true }
+local function petEats(canEat, id, family)
+	if call(canEat, id) == true then
+		if family then
+			eats[family] = eats[family] or {}
+			eats[family][id] = true
+		end
+		return true
+	end
+	return family ~= nil and eats[family] ~= nil and eats[family][id] == true
+end
+
 -- The food to use next: { bag, slot, itemID, name }, or nil; and how many
--- meals the bags hold in all. Best for the
--- pet first; among equals the lowest-level food, then the smallest stack,
+-- meals the bags hold in all, then how many it would eat if they weren't
+-- so far below its level. Best for the pet first; among equals the lowest-level food, then the smallest stack,
 -- so your good food lasts and odd stacks get used up. Quest items and
 -- anything better than common quality are left alone.
 function HW:FindPetFood()
@@ -70,18 +85,20 @@ function HW:FindPetFood()
 	local itemInfo = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo
 	if type(canEat) ~= "function" or not (C_Container and C_Container.GetContainerItemInfo) then return nil end
 	local petLevel = call(_G.UnitLevel, "pet")
+	local family = call(_G.UnitCreatureFamily, "pet")
 	local best
-	local meals = 0
+	local meals, tooLow = 0, 0
 	for _, bag in ipairs(HW.BagIndices()) do
 		for slot = 1, HW.ContainerSlots(bag) do
 			local ok, info = pcall(C_Container.GetContainerItemInfo, bag, slot)
 			local id = ok and info and not info.isLocked and HW:Readable(info.itemID) or nil
-			if type(id) == "number" and call(canEat, id) == true then
+			if type(id) == "number" and petEats(canEat, id, family) then
 				local okI, name, _, quality, itemLevel = pcall(itemInfo, id)
 				if not okI then name, quality, itemLevel = nil, nil, nil end
 				name, quality, itemLevel = (HW:Readable(name)), (HW:Readable(quality)), (HW:Readable(itemLevel))
 				local _, _, classID = HW:ItemKind(id)
 				local score = suitability(itemLevel, petLevel)
+				if score == 0 then tooLow = tooLow + (HW:Readable(info.stackCount) or 1) end
 				if score > 0 and (quality or COMMON) <= COMMON and classID ~= QUEST_CLASS then
 					local food = { bag = bag, slot = slot, itemID = id, name = name or ("item " .. id),
 						score = score, level = itemLevel or 0, count = HW:Readable(info.stackCount) or 1 }
@@ -96,32 +113,75 @@ function HW:FindPetFood()
 			end
 		end
 	end
-	return best, meals
+	return best, meals, tooLow
 end
 
 -- One warning as the food runs low and one when it's gone, re-armed by
--- restocking. Quiet for the first moments after login, while the client is
--- still loading what is in the bags.
+-- restocking. Quiet for the first moments after login, a loading screen or
+-- the pet appearing, while the client is still working out what is in the
+-- bags and what the pet eats; and never on the strength of a single look.
+local SURE_AFTER = 5
 local foodWarned
 local settledAt = math.huge
-function HW:StartPetFoodWatch()
-	settledAt = GetTime() + 15
-	HW:After(16, function() HW:RefreshReminders() end)
+local doubt, doubtSince                    -- what the last looks said, and since when
+local function settle(seconds)
+	settledAt = GetTime() + seconds
+	doubt = nil
+	HW:After(seconds + 1, function() HW:RefreshReminders() end)
 end
+function HW:StartPetFoodWatch() settle(15) end
 
 function HW:CheckPetFood()
 	local warnAt = tonumber(HW.db.petFoodWarnAt) or 0
-	if warnAt <= 0 or GetTime() < settledAt or HW:PetState() ~= "out" then return end
+	if warnAt <= 0 or GetTime() < settledAt or HW:PetState() ~= "out" then doubt = nil return end
 	if not (C_PetInfo and C_PetInfo.CanPetEatItem) then return end
 	if not HW:ResolveSpellName({ name = "Feed Pet", id = 6991 }) then return end
-	local _, meals = HW:FindPetFood()
+	local _, meals, tooLow = HW:FindPetFood()
 	if not meals then return end
-	if meals >= warnAt then foodWarned = nil return end
+	if meals >= warnAt then foodWarned, doubt = nil, nil return end
 	local state = meals == 0 and "out" or "low"
 	if foodWarned == state or (foodWarned == "out" and state == "low") then return end
-	foodWarned = state
+	if doubt ~= state then
+		doubt, doubtSince = state, GetTime()
+		HW:After(SURE_AFTER + 1, function() HW:RefreshReminders() end)
+	end
+	if GetTime() - doubtSince < SURE_AFTER then return end
+	foodWarned, doubt = state, nil
+	-- Kept for the log, so a wrong warning can be explained afterwards.
+	HW.lastFoodWarning = ("%s at %.0f; pet level %s; %s"):format(state, GetTime(),
+		tostring(call(_G.UnitLevel, "pet")), HW:DescribePetFood())
+	if meals == 0 and tooLow > 0 then
+		HW.Shout("Your pet has outgrown the food in your bags.")
+		return
+	end
 	HW.Shout(meals == 0 and "Out of food for your pet." or
 		("Running low on pet food: enough for %d more feed%s."):format(meals, meals == 1 and "" or "s"))
+end
+
+-- What the client says about everything in the bags that could be food, for
+-- the log: "name level yes/no".
+local CONSUMABLE, TRADE_GOODS = 0, 7
+function HW:DescribePetFood()
+	local canEat = C_PetInfo and C_PetInfo.CanPetEatItem
+	local itemInfo = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo
+	if type(canEat) ~= "function" or not (C_Container and C_Container.GetContainerItemInfo) then return "can't ask" end
+	local out, seen = {}, {}
+	for _, bag in ipairs(HW.BagIndices()) do
+		for slot = 1, HW.ContainerSlots(bag) do
+			local info = call(C_Container.GetContainerItemInfo, bag, slot)
+			local id = type(info) == "table" and HW:Readable(info.itemID) or nil
+			local _, _, classID = HW:ItemKind(id)
+			local yes = type(id) == "number" and call(canEat, id)
+			if type(id) == "number" and not seen[id] and #out < 25
+				and (yes or classID == CONSUMABLE or classID == TRADE_GOODS) then
+				seen[id] = true
+				local ok, name, _, _, level = pcall(itemInfo, id)
+				table.insert(out, ("%s %s %s"):format(ok and tostring(HW:Readable(name)) or tostring(id),
+					ok and tostring(HW:Readable(level)) or "?", yes and "yes" or "no"))
+			end
+		end
+	end
+	return #out > 0 and table.concat(out, ", ") or "nothing edible seen"
 end
 
 -- Worth prompting for: a living pet below Happy, not already eating, and
@@ -132,16 +192,68 @@ function HW:PetNeedsFeeding()
 	return mood ~= nil and mood < HAPPY and HW:FindPetFood() ~= nil
 end
 
+-------------------------------------------------
+-- Training points
+-------------------------------------------------
+
+local WORTH_SAYING = 10                    -- odd points left over aren't news
+
+-- Points the pet has left to spend, or nil when there's no saying.
+function HW:TrainingPoints()
+	if HW:PetState() ~= "out" then return nil end
+	local fn = C_PetInfo and C_PetInfo.GetPetTrainingPoints or _G.GetPetTrainingPoints
+	local total, used = call(fn)
+	if type(total) ~= "number" or type(used) ~= "number" then return nil end
+	return total - used
+end
+
+local function petKey()
+	return tostring(call(_G.UnitGUID, "player")) .. ":" .. tostring(call(_G.UnitName, "pet"))
+end
+
+-- You've looked: quiet until the pet earns a good few more.
+function HW:NoteTrainingSeen()
+	local points = HW:TrainingPoints()
+	if not points then return end
+	HW.db.trainSeen[petKey()] = math.max(points, 0)
+	HW:After(0.5, function() HW:RefreshReminders() end)
+end
+
+function HW:TrainingWaiting()
+	local points = HW:TrainingPoints()
+	if not points then return false end
+	local key = petKey()
+	local seen = HW.db.trainSeen[key] or 0
+	-- Some were spent: count up again from what's left.
+	if points < seen then
+		seen = math.max(points, 0)
+		HW.db.trainSeen[key] = seen
+	end
+	return points - seen >= WORTH_SAYING
+end
+
+local function trainingChanged()
+	HW:After(0.5, function() HW:RefreshReminders() end)
+end
+HW:On("UNIT_PET_TRAINING_POINTS", trainingChanged)
+
 -- Lines for the sigil's tooltip.
 function HW:PetTooltipLines()
 	if HW:PetState() ~= "out" then return {} end
 	local mood, damage = HW:PetMood()
-	if not mood then return {} end
+	local lines = {}
+	local points = HW:TrainingPoints()
+	if points and points > 0 then
+		table.insert(lines, ("Training points to spend: |cffffffff%d|r"):format(points))
+	end
+	if not mood then return lines end
 	local line = "Pet: |cffffffff" .. mood .. "|r"
 	if damage then line = line .. ("  (%d%% damage)"):format(damage) end
-	local lines = { line }
+	table.insert(lines, 1, line)
 	if mood ~= MOODS[HAPPY] and not InCombatLockdown() and not HW:FindPetFood() then
-		table.insert(lines, "|cffffd200No suitable pet food in your bags.|r")
+		local _, _, tooLow = HW:FindPetFood()
+		table.insert(lines, (tooLow or 0) > 0 and "|cffffd200Your pet has outgrown the food in your bags.|r"
+			or "|cffffd200No suitable pet food in your bags.|r")
 	end
 	return lines
 end
@@ -219,6 +331,13 @@ local function badgeSoon()
 	HW:After(1, function() HW:UpdatePetBadge() end)
 end
 HW:On("UNIT_HAPPINESS", function() HW:UpdatePetBadge() end)
-HW:On("UNIT_PET", function(self, unit) if unit == "player" then badgeSoon() end end)
-HW:On("PLAYER_ENTERING_WORLD", badgeSoon)
+HW:On("UNIT_PET", function(self, unit)
+	if unit ~= "player" then return end
+	badgeSoon()
+	if settledAt - GetTime() < 10 then settle(10) end
+end)
+HW:On("PLAYER_ENTERING_WORLD", function()
+	badgeSoon()
+	if settledAt - GetTime() < 10 then settle(10) end
+end)
 HW:On("PLAYER_REGEN_ENABLED", badgeSoon)

@@ -8,10 +8,13 @@ Your ammo, your spells, your pet, your potions, and what your target is missing.
 - **Quiver and pouch kept full.** Spare ammo in your other bags moves into your quiver or ammo pouch by itself. Never in combat, or while you're trading or at a vendor, bank, mailbox or auction house.
 - **Your spells, one click away.** Left-click the medallion for Pet, Aspects, Tracking, Attacks, Stings & Marks, Traps and Utility. You only see spells you know, always at your highest rank, and new ones appear as you train them. It works in combat too.
 - **Target tracker.** In a fight, Hunter's Mark and your sting each get an icon: crossed out while your target is missing it, lit up with a countdown once it's on. Track up to 8 spells from your own spellbook, or keep it to elites and bosses.
+- **Trap timers.** A countdown for your Frost trap and your Fire trap, beside the target tracker's icons.
+- **Dungeon check.** Walk into a dungeon or raid and one line tells you if you're short of ammo, pet food, a healing potion, a pet or an Aspect. It says nothing if you're ready.
 - **Your pet's mood.** A paw badge shows green for happy, yellow for content and red for unhappy. Hover the medallion for the damage bonus.
 - **One key for your pet.** Bind it, and it calls, revives, feeds or mends, whichever your pet needs. In combat it calls, revives or mends.
 - **One key to heal.** Middle-click the medallion, or bind a key, to use the best healing potion you can drink, or a Healthstone if you have no potion.
 - **Reminders that fix the problem.** Out of combat, a button appears when your pet is missing, dead or hungry, when you have no Aspect on, or when the wrong ammo is equipped. One click sorts it out. Food is never a quest item or anything better than common quality.
+- **Training points.** A button appears when your pet has points to spend, and opens Beast Training.
 - **New ranks on your bars.** Train a higher rank and one click swaps it in everywhere the old one was. Lower ranks you keep on purpose are left alone.
 - **Ammo shopping.** Optional, and off by default. Tops up your ammo at vendors, up to an amount and a spending limit you choose.
 - **Warnings.** A sound if a fight starts with Cheetah or Pack on, and a heads-up when you're low on pet food.
@@ -32,6 +35,7 @@ Your ammo, your spells, your pet, your potions, and what your target is missing.
 | `/hunt` | List the commands |
 | `/hunt config` | Open the settings |
 | `/hunt track` | Turn the target tracker on or off, or add a spell, like `/hunt track wing clip` |
+| `/hunt check` | Check what you're short of before a dungeon |
 | `/hunt upgrade` | Put your highest ranks on your bars, replacing every lower rank |
 | `/hunt stock` | Turn quiver and pouch stocking on or off |
 | `/hunt buy` | Turn buying ammo on or off |
@@ -40,8 +44,8 @@ Your ammo, your spells, your pet, your potions, and what your target is missing.
 
 ### Good to know
 
-- **Fully restart the game after updating.** Forever doesn't pick up new addon files on a /reload.
-- **No trap timers or swing timer.** Forever doesn't share the combat log with addons, which those need.
+- **Restart the game after updating.** A /reload may not pick up new files.
+- **Trap timers count the full minute.** The game doesn't always tell addons that a trap has gone off, so a timer can keep running after one does.
 - **Other languages.** It finds your spells on non-English clients, but its own text is in English.
 - **Hunters only.** It does nothing on your other characters.
 

@@ -176,8 +176,14 @@ elseif T == "feed" then
 	bags[0] = { slots = 8, [1] = { 10, 5 } }
 	fire("UNIT_HAPPINESS", "pet")
 	flush()
-	ok(not b.shown, "only useless food: no prompt")
-	ok(#HW:PetTooltipLines() == 2, "tooltip says no food")
+	ok(b.shown, "only low-level food: still offered")
+	pet.level = 35
+	fire("UNIT_HAPPINESS", "pet")
+	flush()
+	ok(not b.shown, "30 levels below: no prompt")
+	ok(HW:PetTooltipLines()[2]:find("outgrown"), "tooltip says why")
+	bags[0] = { slots = 8 }
+	ok(HW:PetTooltipLines()[2]:find("No suitable"), "tooltip says no food")
 	C_PetInfo = nil
 	ok(HW:PetHappiness() == nil and HW:FindPetFood() == nil, "API missing: quiet")
 	noErr()
@@ -349,27 +355,326 @@ elseif T == "petkey" then
 	noErr()
 elseif T == "food" then
 	table.insert(BOOK, { "Feed Pet", 6991 })
-	INFO = { [11] = { "Haunch", 1, 15, 5 } }
-	ITEMS[11] = { 0, 5 }
-	FOOD = { [11] = true }
+	INFO = { [11] = { "Haunch", 1, 15, 5 }, [12] = { "Crumbs", 1, 1, 1 }, [13] = { "Gumbo", 1, 20, 10 } }
+	ITEMS[11], ITEMS[12], ITEMS[13] = { 0, 5 }, { 0, 5 }, { 0, 5 }
+	FOOD = { [11] = true, [12] = true, [13] = true }
+	UnitCreatureFamily = function()
+		return "Boar", 5
+	end
 	pet = { level = 12, mood = 3, hp = 100 }
 	bags[0] = { slots = 4, [1] = { 11, 4 } }
+	-- looks every second, like a player moving about
+	local function wait(s)
+		for i = 1, s do
+			now = now + 1
+			HW:RefreshReminders()
+		end
+	end
 	login()
 	local n = #chat
 	ok(n <= 3, "quiet while bags load")
-	now = now + 20
-	HW:RefreshReminders()
+	wait(14)
+	ok(#chat == n, "still quiet")
+	wait(12)
 	ok(#chat == n + 1 and chat[#chat]:find("4 more feeds"), "low: " .. chat[#chat])
-	HW:RefreshReminders()
+	wait(20)
 	ok(#chat == n + 1, "said once")
 	bags[0][1] = nil
-	HW:RefreshReminders()
+	wait(2)
+	ok(#chat == n + 1, "gone for a moment: not said yet")
+	wait(8)
 	ok(chat[#chat]:find("Out of food"), "out")
 	bags[0][1] = { 11, 20 }
-	HW:RefreshReminders()
+	wait(1)
 	bags[0][1] = { 11, 1 }
-	HW:RefreshReminders()
+	wait(8)
 	ok(chat[#chat]:find("1 more feed%."), "re-arms after restocking")
+	-- a boat: loading screen, and the client says the pet eats nothing
+	bags[0][1] = { 13, 20 }
+	wait(3)
+	n = #chat
+	local real = FOOD
+	FOOD = {}
+	fire("PLAYER_ENTERING_WORLD")
+	fire("UNIT_PET", "player")
+	wait(60)
+	ok(#chat == n, "food it has eaten before stays food")
+	ok((HW:FindPetFood() or {}).name == "Gumbo", "and can still be fed")
+	-- the same with food it was never asked about
+	bags[0][1] = { 11, 20 }
+	pet.level = 13
+	UnitCreatureFamily = function()
+		return "Wolf", 1
+	end
+	fire("UNIT_PET", "player")
+	wait(8)
+	FOOD = real
+	wait(20)
+	ok(#chat == n, "new pet, slow answer: no false alarm")
+	FOOD = {}
+	bags[0][1] = { 13, 20 }
+	wait(3)
+	FOOD = real
+	wait(20)
+	ok(#chat == n, "a brief wrong answer is ignored")
+	-- levels
+	bags[0][1] = { 12, 20 }
+	pet.level = 25
+	wait(10)
+	ok(#chat == n and HW:FindPetFood().name == "Crumbs", "24 levels below: still eaten")
+	pet.level = 31
+	wait(10)
+	ok(chat[#chat]:find("outgrown"), "30 below: " .. chat[#chat])
+	fire("PLAYER_LOGOUT")
+	print("      ", HW.lastFoodWarning)
+	ok(HW.lastFoodWarning:find("Crumbs 1 yes"), "log explains the warning")
+	noErr()
+elseif T == "traps" then
+	for _, x in ipairs({ { "Freezing Trap", 1499 }, { "Immolation Trap", 13795 }, { "Explosive Trap", 13813 } }) do
+		table.insert(BOOK, x)
+	end
+	login()
+	now = now + 1
+	flush()
+	local function run(s)
+		for i = 1, math.max(1, math.floor(s * 5 + 0.5)) do
+			now = now + 0.2
+			flush1()
+			HW.trapTicker.scripts.OnUpdate(HW.trapTicker, 0.2)
+		end
+	end
+	local function shows()
+		local o = {}
+		for _, t in ipairs(HW.trapsShown or {}) do
+			table.insert(o, t.label.text .. " " .. t.time.text)
+		end
+		return table.concat(o, " + ")
+	end
+	local function is(want, msg)
+		ok(shows() == want, msg .. "  [" .. shows() .. "]")
+	end
+	local function cast(id)
+		fire("UNIT_SPELLCAST_SUCCEEDED", "player", "g", id)
+	end
+	run(0.2)
+	is("", "no traps: nothing shown")
+	cast(3044)
+	is("", "other spells: nothing")
+	combat = true
+	cast(1499)
+	is("Freezing 60", "laid in a fight")
+	run(20)
+	is("Freezing 40", "counts down")
+	cast(13795)
+	is("Freezing 40 + Immolation 60", "one Frost and one Fire together")
+	run(10)
+	cast(13813)
+	is("Freezing 30 + Explosive 60", "a second Fire trap replaces the first")
+	run(31)
+	is("Explosive 30", "Frost ran out")
+	run(31)
+	is("", "both gone")
+	ok(HW:TrapReport():find("slots: no"), "report: " .. HW:TrapReport())
+	-- a client that does use totem slots
+	cast(1499)
+	TOTEMS[2] = { name = "Freezing Trap", id = 1499, at = now }
+	run(3)
+	ok(HW:TrapReport():find("yes: slot 2"), "report: " .. HW:TrapReport())
+	is("Freezing 58", "still counting")
+	TOTEMS[2] = SECRET
+	run(1)
+	is("Freezing 57", "slot hidden: keeps counting")
+	TOTEMS[2] = nil
+	fire("PLAYER_TOTEM_UPDATE", 2)
+	is("", "set off: gone at once")
+	cast(1499)
+	fire("PLAYER_ENTERING_WORLD")
+	is("", "loading screen: gone")
+	cast(1499)
+	HW.db.trapTimers = false
+	run(0.2)
+	is("", "setting off")
+	HW.db.trapTimers = true
+	combat = false
+	-- beside the target's icons, which never move for it
+	TGT = { a = {} }
+	combat = true
+	fire("PLAYER_TARGET_CHANGED")
+	run(0.2)
+	ok(#HW.trackerShown == 2 and HW.trapsShown[1].at == 1.5, "sits right of the target's icons")
+	combat = false
+	TGT = nil
+	fire("PLAYER_TARGET_CHANGED")
+	run(0.2)
+	ok(HW.trapsShown[1].at == 0, "centred on its own")
+	fire("PLAYER_ENTERING_WORLD")
+	HW:MoveTracker(true)
+	ok(#HW.trapsShown == 2, "both shown while moving the icons")
+	HW:MoveTracker(false)
+	is("", "and hidden after")
+	noErr()
+elseif T == "dungeon" then
+	INFO = { [11] = { "Haunch", 1, 15, 5 }, [118] = { "Minor Healing Potion", 1, 5, 1 } }
+	ITEMS[11] = { 0, 5 }
+	FOOD = { [11] = true }
+	UnitCreatureFamily = function()
+		return "Boar", 5
+	end
+	pet = { level = 12, mood = 2, hp = 100 }
+	bags[0] = { slots = 8, [1] = { 2516, 150 }, [2] = { 11, 2 } }
+	HuntwellDB = { petFoodWarnAt = 0, ammoWarnAt = 0 }
+	login()
+	now = now + 30
+	flush()
+	local n
+	-- timers that wait as long as they were asked to
+	local due = {}
+	HW.After = function(_, s, fn)
+		table.insert(due, { now + s, fn })
+	end
+	local function wait(s)
+		for i = 1, s do
+			now = now + 1
+			local t = due
+			due = {}
+			for _, x in ipairs(t) do
+				if x[1] <= now then
+					x[2]()
+				else
+					table.insert(due, x)
+				end
+			end
+		end
+	end
+	local function zone(x)
+		INSTANCE = x
+		fire("PLAYER_ENTERING_WORLD")
+	end
+	local function said()
+		local o = {}
+		for i = n + 1, #chat do
+			if chat[i]:find("Before") then
+				table.insert(o, chat[i])
+			end
+		end
+		return table.concat(o, "|")
+	end
+	n = #chat
+	zone(nil)
+	wait(30)
+	ok(said() == "", "open world: quiet")
+	zone({ "pvp", 30 })
+	wait(30)
+	ok(said() == "", "battleground: quiet")
+	zone({ "party", 36 })
+	wait(8)
+	ok(said() == "", "waits for things to load")
+	wait(12)
+	print("      ", said())
+	ok(
+		said():find("only 170 bullets") and said():find("could be happier") and said():find("only 2 pet meals")
+			and said():find("no healing potion"),
+		"lists what's short"
+	)
+	n = #chat
+	zone(nil)
+	wait(20)
+	zone({ "party", 36 })
+	wait(30)
+	ok(said() == "", "running back after a wipe: quiet")
+	zone({ "party", 48 })
+	combat = true
+	wait(30)
+	ok(said() == "", "already fighting: quiet")
+	combat = false
+	zone(nil)
+	zone({ "party", 90 })
+	wait(5)
+	zone(nil)
+	wait(30)
+	ok(said() == "", "left again: quiet")
+	zone({ "party", 90 })
+	wait(20)
+	ok(said() ~= "", "back in properly: checked after all")
+	n = #chat
+	-- a shortage that clears up by the second look
+	local real = FOOD
+	bags[0] = { slots = 8, [1] = { 2516, 900 }, [2] = { 11, 20 }, [3] = { 118, 5 } }
+	pet.mood = 3
+	pet.mood = 1
+	zone({ "raid", 249 })
+	wait(13)
+	pet.mood = 3
+	wait(20)
+	ok(not said():find("pet"), "a passing problem isn't reported  [" .. said() .. "]")
+	n = #chat
+	HW.AspectActive = function()
+		return true
+	end
+	SlashCmdList.HUNTWELL("check")
+	ok(chat[#chat]:find("you're ready"), "/hunt check: " .. chat[#chat])
+	pet = nil
+	SlashCmdList.HUNTWELL("check")
+	ok(chat[#chat]:find("no pet out"), "/hunt check: " .. chat[#chat])
+	HW.db.dungeonCheck = false
+	n = #chat
+	zone({ "party", 189 })
+	wait(30)
+	ok(said() == "", "setting off")
+	noErr()
+elseif T == "training" then
+	pet = { level = 12, mood = 3, hp = 100, points = { 40, 36 } }
+	login()
+	local b
+	for _, x in ipairs(HW.reminderButtons) do
+		if x.def.key == "remindTraining" then
+			b = x
+		end
+	end
+	fire("UNIT_PET", "player")
+	flush()
+	ok(not b.shown, "Beast Training not known: nothing")
+	table.insert(BOOK, { "Beast Training", 5149 })
+	fire("SPELLS_CHANGED")
+	now = now + 1
+	flush()
+	ok(not b.shown, "4 points left over: not worth saying")
+	pet.points = { 60, 36 }
+	fire("UNIT_PET_TRAINING_POINTS", "pet")
+	flush()
+	ok(b.shown and b.def.labelFor():find("24 training points"), "24 to spend: prompt")
+	ok(b.attrs.spell == "Beast Training", "one click opens it")
+	ok(table.concat(HW:PetTooltipLines(), "|"):find("spend: |cffffffff24"), "and the medallion says so")
+	b.def.clicked()
+	flush()
+	ok(not b.shown, "clicked: gone")
+	pet.points = { 65, 36 }
+	fire("UNIT_PET_TRAINING_POINTS", "pet")
+	flush()
+	ok(not b.shown, "5 more: quiet")
+	pet.points = { 72, 36 }
+	fire("UNIT_PET_TRAINING_POINTS", "pet")
+	flush()
+	ok(b.shown, "12 more: asks again")
+	pet.points = { 72, 70 }
+	fire("UNIT_PET_TRAINING_POINTS", "pet")
+	flush()
+	ok(not b.shown, "spent: gone")
+	pet.points = { 85, 70 }
+	fire("UNIT_PET_TRAINING_POINTS", "pet")
+	flush()
+	ok(b.shown, "counts from what was left")
+	fire("UNIT_SPELLCAST_SUCCEEDED", "player", "g", 5149)
+	flush()
+	ok(not b.shown, "opened it from the spellbook: gone")
+	pet.points = { 40, 70 }
+	fire("UNIT_PET_TRAINING_POINTS", "pet")
+	flush()
+	ok(not b.shown and #HW:PetTooltipLines() == 1, "overspent: nothing odd")
+	pet = nil
+	fire("UNIT_PET", "player")
+	flush()
+	ok(not b.shown, "no pet: nothing")
 	noErr()
 elseif T == "vendor" then
 	INFO =
@@ -1115,6 +1420,9 @@ elseif T == "picker" then
 		"remindFeed",
 		"petBadge",
 		"petFoodWarnAt",
+		"remindTraining",
+		"trapTimers",
+		"dungeonCheck",
 		"stockAmmo",
 		"remindAmmo",
 		"ammoWarnAt",

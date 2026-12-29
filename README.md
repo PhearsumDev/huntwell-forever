@@ -15,7 +15,9 @@ Huntwell is a World of Warcraft: Forever addon for Hunters. It puts your ammo, s
 - **Ammo:** how much you can fire, a warning when you're low, and a quiver or pouch that fills itself from your other bags
 - **Spell menu:** every spell you know, at your highest rank, sorted into rows around the medallion. It works in combat too
 - **Target tracker:** Hunter's Mark, your sting or any debuffs you pick, crossed out while your target is missing them and lit up once they're on
-- **Pet:** a paw badge for its mood, and one key that calls, revives, feeds or mends it
+- **Trap timers:** a countdown for your Frost trap and your Fire trap
+- **Dungeon check:** one line on the way in about anything you're short of
+- **Pet:** a paw badge for its mood, one key that calls, revives, feeds or mends it, and a nudge when it has training points to spend
 - **Healing key:** your best healing potion, or a Healthstone
 - **Reminders:** one click to fix a missing, dead or hungry pet, no Aspect, or the wrong ammo
 - **New ranks:** one click swaps them in on your action bars
@@ -25,7 +27,7 @@ Huntwell is a World of Warcraft: Forever addon for Hunters. It puts your ammo, s
 ## Installing
 
 1. Install [Huntwell Forever from CurseForge](https://www.curseforge.com/wow/addons/huntwell-forever). The CurseForge app keeps it up to date for you. If you download the zip there instead, copy its `Huntwell` folder into `World of Warcraft\_forever_\Interface\AddOns\`.
-2. Fully restart the game. `/reload` doesn't pick up new files.
+2. Restart the game. `/reload` may not pick up new files.
 3. Left-click the medallion for your spells, or right-click it for the settings.
 
 ## Commands
@@ -35,6 +37,7 @@ Huntwell is a World of Warcraft: Forever addon for Hunters. It puts your ammo, s
 | `/hunt` | list the commands |
 | `/hunt config` | open the settings |
 | `/hunt track` | turn the target tracker on or off, or add a spell to it |
+| `/hunt check` | check what you're short of before a dungeon |
 | `/hunt upgrade` | put your highest ranks on your bars |
 | `/hunt stock` | turn quiver and pouch stocking on or off |
 | `/hunt buy` | turn buying ammo on or off |
@@ -58,8 +61,10 @@ Huntwell is plain Lua with no libraries. The addon is in `Huntwell/`:
 | `Core.lua` | settings, the spell catalogue, the spellbook and commands |
 | `Sigil.lua` | the medallion and the spell menu, including how it works in combat |
 | `Target.lua`, `Picker.lua` | the target tracker, and choosing its spells |
+| `Traps.lua` | the trap timers |
+| `Ready.lua` | the dungeon check |
 | `Bags.lua`, `Stock.lua`, `Vendor.lua` | counting, stocking and buying ammo |
-| `Pet.lua`, `PetKey.lua` | the pet's mood, its food and the pet key |
+| `Pet.lua`, `PetKey.lua` | the pet's mood, food and training points, and the pet key |
 | `Reminders.lua`, `Healing.lua` | the one-click reminders and the healing key |
 | `RankCheck.lua`, `Bars.lua` | old ranks, and putting new ones on your bars |
 | `Config.lua`, `Media.lua` | the settings window, and the artwork and shared pieces |

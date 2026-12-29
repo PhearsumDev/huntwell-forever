@@ -330,6 +330,8 @@ local PAGES = {
 			p:Switch("Mood on the medallion", "petBadge",
 				{ desc = "Green is happy, yellow is content, red is unhappy." },
 				function() HW:UpdatePetBadge() end)
+			p:Switch("Training points to spend", "remindTraining",
+				{ desc = "Shows a button that opens Beast Training." }, reminders)
 			p:Slider("Low food warning", "petFoodWarnAt", 0, 40, 1,
 				{ desc = "When you have fewer meals than this." }, reminders, orOff)
 			p:Key("Pet key", "CLICK HuntwellPetButton:LeftButton",
@@ -370,7 +372,7 @@ local PAGES = {
 			tail:Button("Position", { needs = "trackTarget" },
 				function() return "Move it" end,
 				function()
-					if HW:TrackedCount() == 0 then
+					if HW:TrackedCount() == 0 and not HW:KnowsTraps() then
 						HW:Print("pick a spell first, so there's something to move.")
 						return
 					end
@@ -388,6 +390,10 @@ local PAGES = {
 				{ desc = "Shows a button for the last one you used." }, reminders)
 			p:Switch("Cheetah or Pack in a fight", "warnCheetah",
 				{ desc = "Being hit with either one on dazes you." })
+			p:Switch("Trap timers", "trapTimers",
+				{ desc = "Beside the target tracker's icons." }, function() HW:UpdateTraps() end)
+			p:Switch("Dungeon check", "dungeonCheck",
+				{ desc = "Lists what you're short of when you go in." })
 			p:Switch("Casting an old rank", "rankWarnings",
 				{ desc = "Tells you when a button isn't your highest rank." })
 			p:Switch("New ranks", "barUpdates",

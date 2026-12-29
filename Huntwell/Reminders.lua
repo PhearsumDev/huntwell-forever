@@ -174,6 +174,8 @@ local function onCast(event, spellID)
 		HW.db.lastAspect[myGUID()] = name
 	elseif HW:IsSpell(name, 982, "Revive Pet") then
 		HW:SetPetDead(false)
+	elseif HW:IsSpell(name, 5149, "Beast Training") then
+		HW:NoteTrainingSeen()
 	elseif HW:IsSpell(name, 6991, "Feed Pet") then
 		HW:NotePetFed()
 		HW:RefreshReminders()
@@ -221,6 +223,14 @@ HW.REMINDERS = HW.REMINDERS or {
 			b:SetAttribute("target-bag", food and food.bag or nil)
 			b:SetAttribute("target-slot", food and food.slot or nil)
 		end,
+	},
+	{
+		key = "remindTraining", label = "Training points to spend", spell = "Beast Training", iconSpell = 5149,
+		color = { 0.62, 0.52, 0.86 },
+		needed = function() return HW:TrainingWaiting() end,
+		labelFor = function() return ("Your pet has %d training points"):format(HW:TrainingPoints() or 0) end,
+		actionFor = function() return "Click to open Beast Training" end,
+		clicked = function() HW:NoteTrainingSeen() end,
 	},
 	{
 		key = "remindAspect", label = "No Aspect", spell = DEFAULT_ASPECT, iconSpell = 13165,
@@ -272,6 +282,7 @@ local function buildButton(def)
 	b:HookScript("OnClick", function(self, button, down)
 		HW:Mark(("remind:%s -> %s %s"):format(self.def.key, tostring(self:GetAttribute("spell")),
 			down and "down" or "up"))
+		if self.def.clicked then self.def.clicked() end
 	end)
 
 	b:HookScript("OnEnter", function(self)

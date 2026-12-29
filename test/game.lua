@@ -431,11 +431,37 @@ function ClearCursor()
 	cursorSpell = nil
 end
 INFO = {}
+INSTANCE = nil -- { "party", id }
+function IsInInstance()
+	return INSTANCE ~= nil, INSTANCE and INSTANCE[1] or "none"
+end
+function GetInstanceInfo()
+	return "Deadmines", INSTANCE and INSTANCE[1] or "none", 1, "", 5, 0, false, INSTANCE and INSTANCE[2] or 0
+end
+TOTEMS = {}
+function GetNumTotemSlots()
+	return 4
+end
+function GetTotemInfo(slot)
+	local x = TOTEMS[slot]
+	if x == SECRET then
+		return SECRET, SECRET, SECRET, SECRET, SECRET, SECRET, SECRET
+	end
+	if not x then
+		return false, "", 0, 0, 0, 1, 0
+	end
+	return true, x.name, x.at, x.lasts or 60, 1, 1, x.id
+end
 UISpecialFrames = {}
 C_PetInfo = {
 	GetPetHappiness = function()
 		if pet then
 			return pet.mood, pet.mood * 25 + 50, 0
+		end
+	end,
+	GetPetTrainingPoints = function()
+		if pet and pet.points then
+			return pet.points[1], pet.points[2]
 		end
 	end,
 	CanPetEatItem = function(id)

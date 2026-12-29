@@ -392,6 +392,9 @@ function HW:ReportPet(quiet)
 			local food = HW:FindPetFood()
 			return food and ("%s (bag %d, slot %d)"):format(food.name, food.bag, food.slot) or "none found"
 		end),
+		bagFood = probe(function() return HW:DescribePetFood() end),
+		lastFoodWarning = HW.lastFoodWarning,
+		trainingPoints = probe(C_PetInfo and C_PetInfo.GetPetTrainingPoints),
 		hasPetUI = probe(_G.HasPetUI),
 		petActions = probe(_G.GetPetActionInfo, 1),
 		callPetSpells = {},
@@ -529,6 +532,7 @@ function HW:SaveDiagnostic()
 	if HW.TrackerLog then
 		local okT, log = pcall(HW.TrackerLog, HW)
 		snap.tracker = okT and log or { report = "failed: " .. tostring(log) }
+		snap.traps = HW.TrapReport and HW:TrapReport() or nil
 	end
 
 	HW.db.diagnostic = snap
@@ -606,6 +610,7 @@ function HW:BuildReport()
 		and ("item:" .. HW.potionItemID .. " " .. tostring(HW.potionName)) or "no healing potion in bags")
 	add("changing action bars: %s", HW:FeatureBlocked("bars") and "REFUSED by this client build" or "allowed")
 	add("target tracker: %s", HW:TrackerReport())
+	add("trap timers: %s", HW:TrapReport())
 	add("cooldowns in combat: %s", HW:FeatureBlocked("cooldown") and "REFUSED by this client build" or "allowed")
 	if HW.AmmoStockStatus then add("ammo stocking: %s", HW:AmmoStockStatus()) end
 	local d = HW.db and HW.db.diagnostic

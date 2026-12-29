@@ -12,7 +12,7 @@ local ADDON_NAME, HW = ...
 _G.Huntwell = HW
 
 HW.ADDON_NAME = ADDON_NAME
-HW.VERSION = "0.13.2"
+HW.VERSION = "0.14.0"
 
 -------------------------------------------------
 -- Breadcrumbs
@@ -96,6 +96,10 @@ local DB_DEFAULTS = {
 	remindAmmo = true,      -- ammo slot empty or wrong for the weapon: equip some
 	warnCheetah = true,     -- a fight starts with Cheetah or Pack on
 	petBadge = true,        -- paw on the medallion, coloured by your pet's mood
+	remindTraining = true,  -- your pet has training points to spend
+	trainSeen = {},         -- per pet, the points it had when you last looked
+	trapTimers = true,      -- count down the traps you've laid
+	dungeonCheck = true,    -- on the way into a dungeon, say what you're short of
 	petFoodWarnAt = 5,      -- warn once when fewer pet meals are left (0 = off)
 
 	-- At a vendor who sells ammo: buy up to this many, spending at most
@@ -1030,7 +1034,7 @@ end)
 -------------------------------------------------
 
 local INIT_ORDER = { "InitSigil", "InitBags", "InitStock", "InitReminders", "InitHealing", "InitPetKey", "InitPetBadge",
-	"InitRankCheck", "InitBars", "InitTracker" }
+	"InitRankCheck", "InitBars", "InitTracker", "InitTraps" }
 
 -- Events skipped on an earlier login. Each was registered as the files
 -- loaded, so drop it again now. A new client build gets a clean slate.
@@ -1163,6 +1167,9 @@ SlashCmdList["HUNTWELL"] = function(msg)
 		HW:Print("buy ammo at vendors: " .. (HW.db.buyAmmo and ("|cff9fd45aon|r, up to %d, at most %s a visit"):format(
 			HW.db.buyAmmoTo, HW:MoneyText(HW.db.buyAmmoMax * 100)) or "off"))
 
+	elseif cmd == "check" then
+		HW:CheckNow()
+
 	elseif cmd == "track" then
 		HW:TrackCommand(rest)
 
@@ -1234,7 +1241,7 @@ SlashCmdList["HUNTWELL"] = function(msg)
 		HW:Print("|cfff2f59acasts|r your last few casts, as the client reported them")
 		HW:Print("|cfff2f59astock|r keep your quiver/ammo pouch topped up from your bags, on/off")
 		HW:Print("|cfff2f59abuy|r top up ammo at vendors, on/off  |cfff2f59ashow|r bring back spells you've hidden  |cfff2f59aupgrade|r put your highest ranks on your bars")
-		HW:Print("|cfff2f59atrack|r target tracker on/off, |cfff2f59atrack|r and a spell name adds or removes one")
+		HW:Print("|cfff2f59atrack|r target tracker on/off, |cfff2f59atrack|r and a spell name adds or removes one  |cfff2f59acheck|r what you're short of before a dungeon")
 		HW:Print("One key can call, revive, feed or mend your pet: bind it in Key Bindings, under Huntwell.")
 		HW:Print("Middle-click the medallion to use your best healing potion (or a Healthstone if you have none), or bind a key: Key Bindings, under Huntwell.")
 	end

@@ -1,5 +1,14 @@
 # Huntwell changelog
 
+## 0.14.0
+
+- **Trap timers.** Lay a trap and a countdown shows beside the target tracker's icons, one for your Frost trap and one for your Fire trap
+- **Dungeon check.** Walk into a dungeon or raid and one line tells you what you're short of: ammo, pet, pet food, a healing potion or an Aspect. It says nothing if you're ready. `/hunt check` asks any time
+- **Training points.** A button appears when your pet has points to spend, and opens Beast Training. Hover the medallion to see how many
+- All three can be turned off in the settings
+- **Fixed:** "Out of food for your pet" could show with plenty of food in your bags, such as after a loading screen
+- Huntwell now feeds low-level food if that's all you have, and tells you if your pet has outgrown everything you're carrying
+
 ## 0.13.2
 
 A big one: everything since 0.4.3.

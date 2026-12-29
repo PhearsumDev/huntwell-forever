@@ -20,7 +20,7 @@ SOURCE = ("https://raw.githubusercontent.com/Gethe/wow-ui-source/2b3f09328bec9bc
 FILES = ["RestrictedInfrastructure", "RestrictedEnvironment", "RestrictedExecution", "RestrictedFrames",
          "SecureHandlers"]
 GROUPS = """hunter feed potion warrior foreign saved saved2 stock swipeblock ammo cheetah
-petkey food vendor hide german bars arc badge target target2 picker""".split()
+petkey food vendor hide german bars arc badge target target2 picker traps dungeon training""".split()
 
 BLIZZARD.mkdir(exist_ok=True)
 for name in FILES:
