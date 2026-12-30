@@ -193,10 +193,14 @@ function HW:PetNeedsFeeding()
 end
 
 -------------------------------------------------
--- Training points
+-- Training
 -------------------------------------------------
 
-local WORTH_SAYING = 10                    -- odd points left over aren't news
+-- Points alone aren't news: most of the time there's nothing to spend them
+-- on. What the pet could learn is only listed while Beast Training is open,
+-- so each look at it is kept, and the reminder comes when something on that
+-- list has come within reach since: enough points, or the pet's level.
+-- Whatever was already within reach at the last look was left on purpose.
 
 -- Points the pet has left to spend, or nil when there's no saying.
 function HW:TrainingPoints()
@@ -211,31 +215,87 @@ local function petKey()
 	return tostring(call(_G.UnitGUID, "player")) .. ":" .. tostring(call(_G.UnitName, "pet"))
 end
 
--- You've looked: quiet until the pet earns a good few more.
-function HW:NoteTrainingSeen()
-	local points = HW:TrainingPoints()
-	if not points then return end
-	HW.db.trainSeen[petKey()] = math.max(points, 0)
-	HW:After(0.5, function() HW:RefreshReminders() end)
+local function inReach(offer, points, level)
+	return offer.cost <= points and offer.level <= level
 end
 
+local function rankOf(text) return tonumber(tostring(text or ""):match("%d+")) or 0 end
+
+local function service(i)
+	local ok, name, kind, _, needs, rank = pcall(_G.GetTrainerServiceInfo, i)
+	if not ok then return nil end
+	return (HW:Readable(name)), (HW:Readable(kind)), (HW:Readable(needs)), (HW:Readable(rank))
+end
+
+local function lookAtTraining()
+	local pet = Enum and Enum.TrainerType and Enum.TrainerType.Pet
+	if not pet or not C_Trainer or call(C_Trainer.GetTrainerType) ~= pet then return end
+	local points, level = HW:TrainingPoints(), call(_G.UnitLevel, "pet")
+	local n = call(_G.GetNumTrainerServices)
+	if not points or type(level) ~= "number" or type(n) ~= "number" or n == 0 then return end
+	local offers, knows = {}, {}
+	for i = 1, n do
+		local name, kind, needs, rank = service(i)
+		local cost = call(_G.GetTrainerServiceCost, i)
+		needs = tonumber(needs) or 0
+		if name and kind == "used" then
+			knows[name] = math.max(knows[name] or 0, rankOf(rank))
+		-- No cost means a rank the pet has outdone. One that's shut for any
+		-- reason but the pet's level isn't something it's about to learn.
+		elseif name and type(cost) == "number" and cost > 0
+			and (kind == "available" or (kind == "unavailable" and needs > level)) then
+			table.insert(offers, { name = name, rank = rank, cost = cost, level = needs })
+		end
+	end
+	for i = #offers, 1, -1 do
+		local o = offers[i]
+		if knows[o.name] and rankOf(o.rank) <= knows[o.name] then table.remove(offers, i)
+		else o.told = inReach(o, points, level) end
+	end
+	HW.db.trainOffers[petKey()] = offers
+	HW:RefreshReminders()
+end
+HW:On("TRAINER_SHOW", lookAtTraining)
+HW:On("TRAINER_UPDATE", lookAtTraining)
+
+-- The first thing newly within reach, and how many there are.
 function HW:TrainingWaiting()
 	local points = HW:TrainingPoints()
-	if not points then return false end
-	local key = petKey()
-	local seen = HW.db.trainSeen[key] or 0
-	-- Some were spent: count up again from what's left.
-	if points < seen then
-		seen = math.max(points, 0)
-		HW.db.trainSeen[key] = seen
+	local offers = points and HW.db.trainOffers[petKey()]
+	local level = call(_G.UnitLevel, "pet")
+	if not offers or type(level) ~= "number" then return nil, 0 end
+	local first, n = nil, 0
+	for _, o in ipairs(offers) do
+		if not o.told and inReach(o, points, level) then
+			first, n = first or o, n + 1
+		end
 	end
-	return points - seen >= WORTH_SAYING
+	return first, n
+end
+
+function HW:TrainingLabel()
+	local o, n = HW:TrainingWaiting()
+	if not o then return "Your pet can learn something new" end
+	local what = o.name
+	if o.rank and o.rank ~= "" then what = ("%s (%s)"):format(what, o.rank) end
+	return "Your pet can learn " .. what .. (n > 1 and (" and %d more"):format(n - 1) or "")
+end
+
+-- You've opened Beast Training: don't mention these again.
+function HW:NoteTrainingSeen()
+	local points, level = HW:TrainingPoints(), call(_G.UnitLevel, "pet")
+	if not points or type(level) ~= "number" then return end
+	for _, o in ipairs(HW.db.trainOffers[petKey()] or {}) do
+		if inReach(o, points, level) then o.told = true end
+	end
+	HW:After(0.5, function() HW:RefreshReminders() end)
 end
 
 local function trainingChanged()
 	HW:After(0.5, function() HW:RefreshReminders() end)
 end
 HW:On("UNIT_PET_TRAINING_POINTS", trainingChanged)
+HW:On("UNIT_LEVEL", trainingChanged)
 
 -- Lines for the sigil's tooltip.
 function HW:PetTooltipLines()
@@ -244,7 +304,7 @@ function HW:PetTooltipLines()
 	local lines = {}
 	local points = HW:TrainingPoints()
 	if points and points > 0 then
-		table.insert(lines, ("Training points to spend: |cffffffff%d|r"):format(points))
+		table.insert(lines, ("Training points left: |cffffffff%d|r"):format(points))
 	end
 	if not mood then return lines end
 	local line = "Pet: |cffffffff" .. mood .. "|r"

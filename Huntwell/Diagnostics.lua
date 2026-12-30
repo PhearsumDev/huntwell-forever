@@ -395,6 +395,7 @@ function HW:ReportPet(quiet)
 		bagFood = probe(function() return HW:DescribePetFood() end),
 		lastFoodWarning = HW.lastFoodWarning,
 		trainingPoints = probe(C_PetInfo and C_PetInfo.GetPetTrainingPoints),
+		trainingWaiting = HW:TrainingWaiting() and HW:TrainingLabel() or "nothing",
 		hasPetUI = probe(_G.HasPetUI),
 		petActions = probe(_G.GetPetActionInfo, 1),
 		callPetSpells = {},
@@ -533,6 +534,7 @@ function HW:SaveDiagnostic()
 		local okT, log = pcall(HW.TrackerLog, HW)
 		snap.tracker = okT and log or { report = "failed: " .. tostring(log) }
 		snap.traps = HW.TrapReport and HW:TrapReport() or nil
+		snap.trapStory = HW.TrapStory and HW:TrapStory() or nil
 	end
 
 	HW.db.diagnostic = snap

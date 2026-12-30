@@ -431,26 +431,57 @@ function ClearCursor()
 	cursorSpell = nil
 end
 INFO = {}
+TALENT = 0
+C_ClassTalents = { GetActiveConfigID = function()
+	return 7
+end }
+C_Traits = {
+	GetConfigInfo = function()
+		return { treeIDs = { 1 } }
+	end,
+	GetTreeNodes = function()
+		return { 11, 12 }
+	end,
+	GetNodeInfo = function(_, node)
+		return { entryIDs = { node * 10 }, activeRank = node == 12 and TALENT or 1 }
+	end,
+	GetEntryInfo = function(_, entry)
+		return { definitionID = entry }
+	end,
+	GetDefinitionInfo = function(def)
+		return { spellID = def == 120 and 19239 or 1 }
+	end,
+}
+ACTIVE = nil
+C_CombatText = {
+	GetActiveUnit = function()
+		return ACTIVE
+	end,
+	SetActiveUnit = function(u)
+		ACTIVE = u
+	end,
+}
+TRAINER = 3
+C_Trainer = { GetTrainerType = function()
+	return TRAINER
+end }
+OFFERS = {} -- { name, kind, level, rank, cost }
+function GetNumTrainerServices()
+	return #OFFERS
+end
+function GetTrainerServiceInfo(i)
+	local o = OFFERS[i]
+	return o[1], o[2], 1, o[3], o[4]
+end
+function GetTrainerServiceCost(i)
+	return OFFERS[i][5], false
+end
 INSTANCE = nil -- { "party", id }
 function IsInInstance()
 	return INSTANCE ~= nil, INSTANCE and INSTANCE[1] or "none"
 end
 function GetInstanceInfo()
 	return "Deadmines", INSTANCE and INSTANCE[1] or "none", 1, "", 5, 0, false, INSTANCE and INSTANCE[2] or 0
-end
-TOTEMS = {}
-function GetNumTotemSlots()
-	return 4
-end
-function GetTotemInfo(slot)
-	local x = TOTEMS[slot]
-	if x == SECRET then
-		return SECRET, SECRET, SECRET, SECRET, SECRET, SECRET, SECRET
-	end
-	if not x then
-		return false, "", 0, 0, 0, 1, 0
-	end
-	return true, x.name, x.at, x.lasts or 60, 1, 1, x.id
 end
 UISpecialFrames = {}
 C_PetInfo = {
@@ -551,7 +582,7 @@ if LEVEL == "high" then
 	table.insert(names, { "Freezing Trap", 1499 })
 	table.insert(names, { "Feign Death", 5384 })
 end
-Enum = { SpellBookSpellBank = { Player = 0 }, SpellBookItemType = { Spell = 1 } }
+Enum = { TrainerType = { General = 0, Pet = 3 }, SpellBookSpellBank = { Player = 0 }, SpellBookItemType = { Spell = 1 } }
 scans = 0
 C_SpellBook = {
 	GetNumSpellBookSkillLines = function()

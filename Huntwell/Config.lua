@@ -330,8 +330,8 @@ local PAGES = {
 			p:Switch("Mood on the medallion", "petBadge",
 				{ desc = "Green is happy, yellow is content, red is unhappy." },
 				function() HW:UpdatePetBadge() end)
-			p:Switch("Training points to spend", "remindTraining",
-				{ desc = "Shows a button that opens Beast Training." }, reminders)
+			p:Switch("Pet can learn something", "remindTraining",
+				{ desc = "When it can afford a rank it couldn't before." }, reminders)
 			p:Slider("Low food warning", "petFoodWarnAt", 0, 40, 1,
 				{ desc = "When you have fewer meals than this." }, reminders, orOff)
 			p:Key("Pet key", "CLICK HuntwellPetButton:LeftButton",

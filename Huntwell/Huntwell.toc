@@ -2,7 +2,7 @@
 ## Title: |cff8fd62eHunt|r|cfff2f59awell|r
 ## Notes: Your ammo, spells, pet, potions and missing debuffs, on and around one medallion. Type /hunt.
 ## Author: PhearsumDev
-## Version: 0.14.0
+## Version: 0.14.1
 ## SavedVariables: HuntwellDB
 ## X-Category: Class
 ## IconTexture: Interface\AddOns\Huntwell\Media\sigil.tga

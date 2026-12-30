@@ -1,5 +1,12 @@
 # Huntwell changelog
 
+## 0.14.1
+
+- **Fixed:** trap timers kept counting after the trap had gone off. They now clear when it does
+- When a Freezing Trap catches something, its icon now counts down the freeze, and clears if the mob breaks out. Frost Trap counts down its ice the same way
+- The target tracker's countdowns and the freeze now match your nameplates, Plater's included
+- **Fixed:** the training reminder went by points alone, even with nothing to spend them on. It now names what your pet can learn, and only appears when something new comes within reach. Open Beast Training once for each pet so Huntwell knows what's on offer
+
 ## 0.14.0
 
 - **Trap timers.** Lay a trap and a countdown shows beside the target tracker's icons, one for your Frost trap and one for your Fire trap

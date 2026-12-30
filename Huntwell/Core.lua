@@ -12,7 +12,7 @@ local ADDON_NAME, HW = ...
 _G.Huntwell = HW
 
 HW.ADDON_NAME = ADDON_NAME
-HW.VERSION = "0.14.0"
+HW.VERSION = "0.14.1"
 
 -------------------------------------------------
 -- Breadcrumbs
@@ -96,8 +96,8 @@ local DB_DEFAULTS = {
 	remindAmmo = true,      -- ammo slot empty or wrong for the weapon: equip some
 	warnCheetah = true,     -- a fight starts with Cheetah or Pack on
 	petBadge = true,        -- paw on the medallion, coloured by your pet's mood
-	remindTraining = true,  -- your pet has training points to spend
-	trainSeen = {},         -- per pet, the points it had when you last looked
+	remindTraining = true,  -- your pet can afford something new to learn
+	trainOffers = {},       -- per pet, what Beast Training last listed
 	trapTimers = true,      -- count down the traps you've laid
 	dungeonCheck = true,    -- on the way into a dungeon, say what you're short of
 	petFoodWarnAt = 5,      -- warn once when fewer pet meals are left (0 = off)

@@ -33,7 +33,7 @@ HuntwellSettings = {
 	remindAmmo = true,    -- prompt to equip ammo when the slot is empty or wrong
 	warnCheetah = true,   -- warn when a fight starts with Cheetah or Pack on
 	petBadge = true,      -- paw on the medallion showing your pet's mood
-	remindTraining = true, -- prompt when your pet has training points to spend
+	remindTraining = true, -- prompt when your pet can afford something new to learn
 	trapTimers = true,    -- count down the traps you've laid
 	dungeonCheck = true,  -- on the way into a dungeon, say what you're short of
 	petFoodWarnAt = 5,    -- warn once when fewer pet meals than this are left (0 = off)

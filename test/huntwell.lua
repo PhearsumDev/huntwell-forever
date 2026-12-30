@@ -430,7 +430,8 @@ elseif T == "food" then
 	ok(HW.lastFoodWarning:find("Crumbs 1 yes"), "log explains the warning")
 	noErr()
 elseif T == "traps" then
-	for _, x in ipairs({ { "Freezing Trap", 1499 }, { "Immolation Trap", 13795 }, { "Explosive Trap", 13813 } }) do
+	NAMES = { [14310] = "Freezing Trap", [13165] = "Aspect of the Hawk", [13809] = "Frost Trap" }
+	for _, x in ipairs({ { "Freezing Trap", 1499 }, { "Immolation Trap", 13795 }, { "Explosive Trap", 13813 }, { "Frost Trap", 13809 } }) do
 		table.insert(BOOK, x)
 	end
 	login()
@@ -474,19 +475,128 @@ elseif T == "traps" then
 	is("Explosive 30", "Frost ran out")
 	run(31)
 	is("", "both gone")
-	ok(HW:TrapReport():find("slots: no"), "report: " .. HW:TrapReport())
-	-- a client that does use totem slots
-	cast(1499)
-	TOTEMS[2] = { name = "Freezing Trap", id = 1499, at = now }
+	-- the cooldown update that comes as a trap goes off
+	local function update(id)
+		fire("SPELL_UPDATE_COOLDOWN", id)
+	end
+	local function lay(id)
+		update(id)
+		fire("UNIT_SPELLCAST_SENT", "player", "", "g", id)
+		cast(id)
+		update(id)
+	end
+	lay(1499)
 	run(3)
-	ok(HW:TrapReport():find("yes: slot 2"), "report: " .. HW:TrapReport())
-	is("Freezing 58", "still counting")
-	TOTEMS[2] = SECRET
+	is("Freezing 58", "laying it doesn't count as it going off")
+	update(nil)
+	update(3044)
+	update(SECRET)
 	run(1)
-	is("Freezing 57", "slot hidden: keeps counting")
-	TOTEMS[2] = nil
-	fire("PLAYER_TOTEM_UPDATE", 2)
-	is("", "set off: gone at once")
+	is("Freezing 57", "other cooldowns: still counting")
+	update(1324500)
+	update(1499)
+	run(0.2)
+	is("Frozen 9", "froze something: counts the freeze at once")
+	C_AddOns = { IsAddOnLoaded = function(n)
+		return n == "Plater"
+	end }
+	run(0.2)
+	is("Frozen 10", "9.6 left with Plater: rounds as it does")
+	run(0.4)
+	is("Frozen 9", "9.2 left")
+	C_AddOns = nil
+	now = now - 0.6
+	ok(ACTIVE == "player", "asks to hear about fading auras")
+	run(4)
+	is("Frozen 5", "counts down")
+	fire("COMBAT_TEXT_UPDATE", "SPELL_AURA_START")
+	fire("COMBAT_TEXT_UPDATE", SECRET)
+	flush()
+	is("Frozen 5", "other combat text: ignored")
+	fire("COMBAT_TEXT_UPDATE", "SPELL_AURA_END")
+	fire("UNIT_SPELLCAST_SUCCEEDED", "player", "g", 13165)
+	flush()
+	is("Frozen 5", "swapping Aspect: still frozen")
+	run(1)
+	fire("COMBAT_TEXT_UPDATE", "SPELL_AURA_END")
+	flush()
+	is("", "broke out: gone")
+	-- full length, with Clever Traps
+	TALENT = 2
+	lay(14310)
+	run(3)
+	update(14310)
+	update(1324500)
+	run(0.2)
+	is("Frozen 19", "rank 2 with both ranks of Clever Traps")
+	run(20)
+	is("", "over by itself")
+	TALENT = 0
+	-- resisted
+	lay(1499)
+	run(3)
+	update(1499)
+	run(0.6)
+	is("", "went off but froze nothing: just gone")
+	-- Frost Trap's ice
+	lay(13809)
+	run(3)
+	update(13809)
+	run(0.6)
+	is("Ice 29", "Frost Trap: its ice")
+	fire("COMBAT_TEXT_UPDATE", "SPELL_AURA_END")
+	flush()
+	is("Ice 29", "ice stays whatever fades")
+	lay(1499)
+	is("Freezing 60", "a new trap takes the icon")
+	update(1324500)
+	run(1)
+	update(1499)
+	update(1324500)
+	run(0.2)
+	fire("PLAYER_ENTERING_WORLD")
+	is("", "loading screen clears a freeze")
+	combat = false
+	lay(13809)
+	run(3)
+	update(13809)
+	run(0.6)
+	is("", "taken away out of a fight: no ice")
+	combat = true
+	lay(1499)
+	run(3)
+	update(1499)
+	run(0.6)
+	ok(HW:TrapReport():find("seen going off"), "report: " .. HW:TrapReport())
+	lay(1499)
+	run(5)
+	lay(13795)
+	run(5)
+	is("Freezing 51 + Immolation 56", "two traps")
+	update(13795)
+	run(0.2)
+	is("Freezing 50 + Immolation 55", "waits a moment to be sure")
+	run(0.4)
+	is("Freezing 50", "only the one that went off goes")
+	-- laying another on top: the old one's update is the new cast's
+	run(5)
+	lay(1499)
+	run(1)
+	is("Freezing 60", "relaid: the new one stays")
+	-- a cast that fails leaves the old one out
+	run(5)
+	update(1499)
+	fire("UNIT_SPELLCAST_SENT", "player", "", "g", 1499)
+	fire("UNIT_SPELLCAST_FAILED", "player", "g", 1499)
+	run(1)
+	is("Freezing 54", "a failed cast: still out")
+	update(1499)
+	run(0.6)
+	is("", "then goes when set off")
+	lay(1499)
+	run(60.2)
+	is("", "never set off: runs its minute")
+	ok(HW:TrapReport():find("to the end"), "report: " .. HW:TrapReport())
 	cast(1499)
 	fire("PLAYER_ENTERING_WORLD")
 	is("", "loading screen: gone")
@@ -623,7 +733,8 @@ elseif T == "dungeon" then
 	ok(said() == "", "setting off")
 	noErr()
 elseif T == "training" then
-	pet = { level = 12, mood = 3, hp = 100, points = { 40, 36 } }
+	table.insert(BOOK, { "Beast Training", 5149 })
+	pet = { level = 26, mood = 3, hp = 100, points = { 130, 74 } }
 	login()
 	local b
 	for _, x in ipairs(HW.reminderButtons) do
@@ -631,46 +742,60 @@ elseif T == "training" then
 			b = x
 		end
 	end
+	local function points(total, used)
+		pet.points = { total, used }
+		fire("UNIT_PET_TRAINING_POINTS", "pet")
+		flush()
+	end
 	fire("UNIT_PET", "player")
 	flush()
-	ok(not b.shown, "Beast Training not known: nothing")
-	table.insert(BOOK, { "Beast Training", 5149 })
-	fire("SPELLS_CHANGED")
-	now = now + 1
+	ok(not b.shown, "56 points, never opened Beast Training: quiet")
+	OFFERS = { { "Bite", "available", 1, "Rank 1", 1 } }
+	TRAINER = 0
+	fire("TRAINER_SHOW")
 	flush()
-	ok(not b.shown, "4 points left over: not worth saying")
-	pet.points = { 60, 36 }
-	fire("UNIT_PET_TRAINING_POINTS", "pet")
+	ok(not next(HW.db.trainOffers), "an ordinary trainer: not taken for the pet's")
+	TRAINER = 3
+	OFFERS = {
+		{ "Charge", "used", 24, "Rank 3", 0 },
+		{ "Charge", "available", 1, "Rank 1", 0 },
+		{ "Charge", "available", 12, "Rank 2", 5 },
+		{ "Growl", "available", 20, "Rank 3", 10 },
+		{ "Great Stamina", "available", 20, "Rank 4", 70 },
+		{ "Claw", "unavailable", 28, "Rank 4", 15 },
+		{ "Dive", "unavailable", 10, "Rank 1", 5 },
+	}
+	fire("TRAINER_SHOW")
+	fire("TRAINER_UPDATE")
 	flush()
-	ok(b.shown and b.def.labelFor():find("24 training points"), "24 to spend: prompt")
+	ok(not b.shown, "window open with things to buy: still quiet")
+	points(140, 74)
+	ok(not b.shown, "66 points, nothing new affordable: quiet")
+	points(145, 74)
+	ok(b.shown, "71 points: Great Stamina is in reach")
+	ok(b.def.labelFor() == "Your pet can learn Great Stamina (Rank 4)", b.def.labelFor())
 	ok(b.attrs.spell == "Beast Training", "one click opens it")
-	ok(table.concat(HW:PetTooltipLines(), "|"):find("spend: |cffffffff24"), "and the medallion says so")
+	ok(table.concat(HW:PetTooltipLines(), "|"):find("left: |cffffffff71"), "the medallion says how many points")
 	b.def.clicked()
 	flush()
 	ok(not b.shown, "clicked: gone")
-	pet.points = { 65, 36 }
-	fire("UNIT_PET_TRAINING_POINTS", "pet")
+	points(150, 74)
+	ok(not b.shown, "more points, nothing new: quiet")
+	pet.level = 28
+	fire("UNIT_LEVEL", "pet")
 	flush()
-	ok(not b.shown, "5 more: quiet")
-	pet.points = { 72, 36 }
-	fire("UNIT_PET_TRAINING_POINTS", "pet")
-	flush()
-	ok(b.shown, "12 more: asks again")
-	pet.points = { 72, 70 }
-	fire("UNIT_PET_TRAINING_POINTS", "pet")
-	flush()
-	ok(not b.shown, "spent: gone")
-	pet.points = { 85, 70 }
-	fire("UNIT_PET_TRAINING_POINTS", "pet")
-	flush()
-	ok(b.shown, "counts from what was left")
+	ok(b.shown and b.def.labelFor():find("Claw"), "level 28: " .. b.def.labelFor())
 	fire("UNIT_SPELLCAST_SUCCEEDED", "player", "g", 5149)
 	flush()
 	ok(not b.shown, "opened it from the spellbook: gone")
-	pet.points = { 40, 70 }
-	fire("UNIT_PET_TRAINING_POINTS", "pet")
-	flush()
-	ok(not b.shown and #HW:PetTooltipLines() == 1, "overspent: nothing odd")
+	points(60, 74)
+	points(150, 74)
+	ok(not b.shown, "spent and earned again: not repeated")
+	OFFERS = { { "Bite", "available", 1, "Rank 5", 90 }, { "Dash", "unavailable", 30, "Rank 1", 80 } }
+	fire("TRAINER_UPDATE")
+	pet.level = 30
+	points(170, 74)
+	ok(b.def.labelFor():find("Bite %(Rank 5%) and 1 more"), b.def.labelFor())
 	pet = nil
 	fire("UNIT_PET", "player")
 	flush()

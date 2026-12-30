@@ -225,10 +225,10 @@ HW.REMINDERS = HW.REMINDERS or {
 		end,
 	},
 	{
-		key = "remindTraining", label = "Training points to spend", spell = "Beast Training", iconSpell = 5149,
+		key = "remindTraining", label = "Pet can learn something", spell = "Beast Training", iconSpell = 5149,
 		color = { 0.62, 0.52, 0.86 },
-		needed = function() return HW:TrainingWaiting() end,
-		labelFor = function() return ("Your pet has %d training points"):format(HW:TrainingPoints() or 0) end,
+		needed = function() return HW:TrainingWaiting() ~= nil end,
+		labelFor = function() return HW:TrainingLabel() end,
 		actionFor = function() return "Click to open Beast Training" end,
 		clicked = function() HW:NoteTrainingSeen() end,
 	},

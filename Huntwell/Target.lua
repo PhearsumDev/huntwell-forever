@@ -157,15 +157,35 @@ local function step(what, ok, err)
 end
 
 local timeFormat, timeFailed
+-- Nameplates show the same debuffs, so ours round the way they do: the
+-- game's own round down, Plater's go to the nearest second.
+local function platerRuns()
+	local ok, on = pcall(function() return C_AddOns.IsAddOnLoaded("Plater") end)
+	return ok and on and true or false
+end
+
+function HW:DebuffSeconds(left)
+	return math.max(math.floor(left + (platerRuns() and 0.5 or 0)), 0)
+end
+
 local function secondsFormat()
 	if timeFormat ~= nil then return timeFormat end
 	timeFormat = false
+	if platerRuns() then
+		pcall(function()
+			local f = C_StringUtil.CreateNumericRuleFormatter()
+			f:AddBreakpoint({ threshold = 0, step = 1, format = "%d" })
+			f:AddBreakpoint({ threshold = 60, format = "%dm", components = { { div = 60 } } })
+			timeFormat = f
+		end)
+		if timeFormat then return timeFormat end
+	end
 	pcall(function()
 		local f = C_StringUtil.CreateSecondsFormatter()
 		f:SetDefaultAbbreviation(Enum.SecondsFormatterAbbreviation.OneLetter)
 		f:SetStripIntervalWhitespace(Enum.SecondsFormatterIntervalWhitespace.Strip)
 		f:SetMinInterval(Enum.SecondsFormatterInterval.Seconds)
-		f:SetRounding(Enum.SecondsFormatterRounding.RoundUp)
+		f:SetRounding(Enum.SecondsFormatterRounding.Truncate)
 		f:SetDesiredUnitCount(1)
 		timeFormat = f
 	end)

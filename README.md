@@ -15,9 +15,9 @@ Huntwell is a World of Warcraft: Forever addon for Hunters. It puts your ammo, s
 - **Ammo:** how much you can fire, a warning when you're low, and a quiver or pouch that fills itself from your other bags
 - **Spell menu:** every spell you know, at your highest rank, sorted into rows around the medallion. It works in combat too
 - **Target tracker:** Hunter's Mark, your sting or any debuffs you pick, crossed out while your target is missing them and lit up once they're on
-- **Trap timers:** a countdown for your Frost trap and your Fire trap
+- **Trap timers:** a countdown for your Frost trap and your Fire trap, then for the freeze once something is caught
 - **Dungeon check:** one line on the way in about anything you're short of
-- **Pet:** a paw badge for its mood, one key that calls, revives, feeds or mends it, and a nudge when it has training points to spend
+- **Pet:** a paw badge for its mood, one key that calls, revives, feeds or mends it, and a nudge when it can afford something new to learn
 - **Healing key:** your best healing potion, or a Healthstone
 - **Reminders:** one click to fix a missing, dead or hungry pet, no Aspect, or the wrong ammo
 - **New ranks:** one click swaps them in on your action bars
@@ -64,7 +64,7 @@ Huntwell is plain Lua with no libraries. The addon is in `Huntwell/`:
 | `Traps.lua` | the trap timers |
 | `Ready.lua` | the dungeon check |
 | `Bags.lua`, `Stock.lua`, `Vendor.lua` | counting, stocking and buying ammo |
-| `Pet.lua`, `PetKey.lua` | the pet's mood, food and training points, and the pet key |
+| `Pet.lua`, `PetKey.lua` | the pet's mood, food and training, and the pet key |
 | `Reminders.lua`, `Healing.lua` | the one-click reminders and the healing key |
 | `RankCheck.lua`, `Bars.lua` | old ranks, and putting new ones on your bars |
 | `Config.lua`, `Media.lua` | the settings window, and the artwork and shared pieces |
